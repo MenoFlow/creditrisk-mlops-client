@@ -1,0 +1,4 @@
+[install]
+saveTextLockfile = true
+# Garde-fou supply-chain 24h : ignore les versions publiées depuis moins d'un jour.
+minimumReleaseAge = 86400

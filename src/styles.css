@@ -1,0 +1,160 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --font-sans:
+    "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Dark fintech theme by default */
+:root,
+.dark {
+  --radius: 0.85rem;
+  --background: oklch(0.16 0.018 250);
+  --foreground: oklch(0.96 0.005 250);
+  --card: oklch(0.21 0.021 252);
+  --card-foreground: oklch(0.96 0.005 250);
+  --popover: oklch(0.2 0.021 252);
+  --popover-foreground: oklch(0.96 0.005 250);
+  --primary: oklch(0.78 0.16 163);
+  --primary-foreground: oklch(0.18 0.03 165);
+  --secondary: oklch(0.27 0.025 254);
+  --secondary-foreground: oklch(0.95 0.005 250);
+  --muted: oklch(0.26 0.022 254);
+  --muted-foreground: oklch(0.71 0.025 254);
+  --accent: oklch(0.3 0.04 200);
+  --accent-foreground: oklch(0.96 0.005 250);
+  --destructive: oklch(0.64 0.21 18);
+  --destructive-foreground: oklch(0.98 0.005 250);
+  --success: oklch(0.78 0.16 163);
+  --success-foreground: oklch(0.18 0.03 165);
+  --warning: oklch(0.82 0.15 80);
+  --warning-foreground: oklch(0.2 0.04 80);
+  --danger: oklch(0.66 0.2 16);
+  --danger-foreground: oklch(0.98 0.005 250);
+  --border: oklch(0.32 0.025 254 / 60%);
+  --input: oklch(0.32 0.025 254 / 70%);
+  --ring: oklch(0.78 0.16 163 / 60%);
+  --chart-1: oklch(0.78 0.16 163);
+  --chart-2: oklch(0.7 0.14 240);
+  --chart-3: oklch(0.82 0.15 80);
+  --chart-4: oklch(0.66 0.2 16);
+  --chart-5: oklch(0.72 0.13 300);
+  --sidebar: oklch(0.185 0.02 252);
+  --sidebar-foreground: oklch(0.92 0.008 250);
+  --sidebar-primary: oklch(0.78 0.16 163);
+  --sidebar-primary-foreground: oklch(0.18 0.03 165);
+  --sidebar-accent: oklch(0.26 0.025 254);
+  --sidebar-accent-foreground: oklch(0.97 0.005 250);
+  --sidebar-border: oklch(0.3 0.025 254 / 60%);
+  --sidebar-ring: oklch(0.78 0.16 163 / 60%);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    background-image:
+      radial-gradient(60rem 40rem at 85% -10%, oklch(0.78 0.16 163 / 10%), transparent 60%),
+      radial-gradient(50rem 35rem at 5% 0%, oklch(0.7 0.14 250 / 10%), transparent 60%);
+    background-attachment: fixed;
+    font-feature-settings: "ss01", "cv01";
+  }
+}
+
+@utility glass {
+  background: linear-gradient(
+    145deg,
+    oklch(1 0 0 / 7%),
+    oklch(1 0 0 / 2.5%)
+  );
+  backdrop-filter: blur(18px);
+  border: 1px solid oklch(1 0 0 / 8%);
+  box-shadow: 0 18px 50px -24px oklch(0 0 0 / 80%);
+}
+
+@utility text-gradient {
+  background: linear-gradient(100deg, oklch(0.88 0.13 163), oklch(0.78 0.12 210));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility glow-success {
+  box-shadow: 0 0 0 1px oklch(0.78 0.16 163 / 35%), 0 0 40px -8px oklch(0.78 0.16 163 / 45%);
+}
+
+@utility glow-danger {
+  box-shadow: 0 0 0 1px oklch(0.66 0.2 16 / 35%), 0 0 40px -8px oklch(0.66 0.2 16 / 45%);
+}
+
+/* Recharts: textes lisibles en blanc sur fond sombre */
+.recharts-text,
+.recharts-cartesian-axis-tick-value,
+.recharts-polar-angle-axis-tick-value,
+.recharts-label {
+  fill: var(--color-foreground) !important;
+}
+.recharts-legend-item-text,
+.recharts-tooltip-label,
+.recharts-tooltip-item,
+.recharts-default-tooltip {
+  color: var(--color-foreground) !important;
+}
+.recharts-default-tooltip {
+  background: var(--color-popover) !important;
+  border-color: var(--color-border) !important;
+}
