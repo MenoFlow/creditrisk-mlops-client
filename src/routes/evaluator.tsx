@@ -126,12 +126,14 @@ function euros(n: number) {
 }
 
 function ResultPanel({ result }: { result: PredictResponse }) {
-  const pct = result.default_probability * 100;
+  const pct = (result.default_probability ?? 0) * 100;
   const approved = result.decision === "APPROVED";
-  const riskLabel = { LOW: "FAIBLE", MEDIUM: "MOYEN", HIGH: "ÉLEVÉ" }[result.risk_level];
+  const riskLabel =
+    { LOW: "FAIBLE", MEDIUM: "MOYEN", HIGH: "ÉLEVÉ" }[result.risk_level] ?? "INCONNU";
   const color = pct < 20 ? "var(--color-chart-1)" : pct < 45 ? "var(--color-chart-3)" : "var(--color-chart-4)";
 
-  const shap = Object.entries(result.shap_values)
+  const shap = Object.entries(result.shap_values ?? {})
+    .filter(([, value]) => Number.isFinite(value))
     .map(([feature, value]) => ({ feature, value: Number((value * 100).toFixed(1)) }))
     .sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
     .slice(0, 8);
@@ -209,33 +211,39 @@ function ResultPanel({ result }: { result: PredictResponse }) {
           <CardDescription>Contribution des variables au score (points de %)</CardDescription>
         </CardHeader>
         <CardContent className="h-[320px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={shap} layout="vertical" margin={{ left: 30 }}>
-              <XAxis type="number" stroke="var(--color-muted-foreground)" fontSize={11} tickLine={false} axisLine={false} />
-              <YAxis
-                type="category"
-                dataKey="feature"
-                width={120}
-                stroke="var(--color-muted-foreground)"
-                fontSize={11}
-                tickLine={false}
-                axisLine={false}
-              />
-              <RTooltip
-                cursor={{ fill: "var(--color-secondary)", opacity: 0.4 }}
-                contentStyle={{
-                  background: "var(--color-popover)",
-                  border: "1px solid var(--color-border)",
-                  borderRadius: 12,
-                }}
-              />
-              <Bar dataKey="value" radius={6}>
-                {shap.map((s) => (
-                  <Cell key={s.feature} fill={s.value >= 0 ? "var(--color-chart-4)" : "var(--color-chart-1)"} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          {shap.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Contributions SHAP non fournies par cette réponse d’API.
+            </p>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={shap} layout="vertical" margin={{ left: 30 }}>
+                <XAxis type="number" stroke="var(--color-muted-foreground)" fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis
+                  type="category"
+                  dataKey="feature"
+                  width={120}
+                  stroke="var(--color-muted-foreground)"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <RTooltip
+                  cursor={{ fill: "var(--color-secondary)", opacity: 0.4 }}
+                  contentStyle={{
+                    background: "var(--color-popover)",
+                    border: "1px solid var(--color-border)",
+                    borderRadius: 12,
+                  }}
+                />
+                <Bar dataKey="value" radius={6}>
+                  {shap.map((s) => (
+                    <Cell key={s.feature} fill={s.value >= 0 ? "var(--color-chart-4)" : "var(--color-chart-1)"} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          )}
         </CardContent>
       </Card>
     </div>
