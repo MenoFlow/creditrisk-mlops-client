@@ -105,13 +105,13 @@ function OverviewPage() {
           icon={Activity}
           label="Statut de l'API"
           value={h ? (h.status === "healthy" ? "En ligne" : "Dégradé") : "…"}
-          hint={h ? `Latence ${h.latency_ms} ms · v${h.version}` : "Vérification…"}
+          hint={h ? `${h.latency_ms === null ? "Latence indisponible" : `Latence ${h.latency_ms} ms`} · v${h.version}` : "Vérification…"}
         />
         <KpiCard
           icon={Cpu}
           label="Modèle actif"
           value={h?.model ?? "…"}
-          hint={h ? `ROC-AUC ${h.roc_auc.toFixed(2)} · en production` : "Chargement…"}
+          hint={h ? `ROC-AUC ${h.roc_auc?.toFixed(2) ?? "indisponible"} · en production` : "Chargement…"}
         />
         <KpiCard
           icon={TrendingUp}
@@ -124,7 +124,7 @@ function OverviewPage() {
           tone={d?.drift_detected ? "danger" : "primary"}
           label="Dernière dérive"
           value={d ? (d.drift_detected ? "Dérive détectée" : "Normal") : "…"}
-          hint={d ? `PSI ${d.psi_score.toFixed(2)} · ${d.drifted_features.length}/${d.total_features} features` : "Analyse…"}
+          hint={d ? `PSI ${d.psi_score?.toFixed(2) ?? "indisponible"} · ${d.drifted_features.length}/${d.total_features} features` : "Analyse…"}
         />
       </div>
 

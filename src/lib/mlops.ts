@@ -12,8 +12,8 @@ export type HealthResponse = {
   status: string;
   version: string;
   model: string;
-  latency_ms: number;
-  roc_auc: number;
+  latency_ms: number | null;
+  roc_auc: number | null;
   total_predictions: number;
   uptime: string;
 };
@@ -38,7 +38,7 @@ export type PredictPayload = {
 export type PredictResponse = {
   default_probability: number;
   decision: "APPROVED" | "REJECTED";
-  risk_level: "LOW" | "MEDIUM" | "HIGH";
+  risk_level: "LOW" | "MEDIUM" | "HIGH" | "UNKNOWN";
   shap_values: Record<string, number>;
   expected_value: number;
   expected_profit: number;
@@ -47,7 +47,7 @@ export type PredictResponse = {
 
 export type DriftResponse = {
   drift_detected: boolean;
-  psi_score: number;
+  psi_score: number | null;
   drifted_features: string[];
   total_features: number;
   generated_at: string;
@@ -60,6 +60,66 @@ export type EndpointStatus = {
   latency: number;
   source: "live" | "mock";
 };
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function finiteNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function stringValue(value: unknown, fallback: string): string {
+  return typeof value === "string" && value.length > 0 ? value : fallback;
+}
+
+function normalizeHealth(value: unknown): HealthResponse {
+  const raw = asRecord(value);
+  return {
+    status: stringValue(raw.status, "degraded"),
+    version: stringValue(raw.version, "inconnue"),
+    model: stringValue(raw.model, stringValue(raw.model_type, "Modèle indisponible")),
+    latency_ms: finiteNumber(raw.latency_ms),
+    roc_auc: finiteNumber(raw.roc_auc),
+    total_predictions: finiteNumber(raw.total_predictions) ?? 0,
+    uptime: stringValue(raw.uptime, "—"),
+  };
+}
+
+function normalizePredict(value: unknown): PredictResponse {
+  const raw = asRecord(value);
+  const risk = raw.risk_level;
+  const decision = raw.decision;
+  const shap = asRecord(raw.shap_values);
+  return {
+    default_probability: finiteNumber(raw.default_probability) ?? 0,
+    decision: decision === "APPROVED" ? "APPROVED" : "REJECTED",
+    risk_level: risk === "LOW" || risk === "MEDIUM" || risk === "HIGH" ? risk : "UNKNOWN",
+    shap_values: Object.fromEntries(
+      Object.entries(shap).filter(([, contribution]) => finiteNumber(contribution) !== null),
+    ) as Record<string, number>,
+    expected_value: finiteNumber(raw.expected_value) ?? 0,
+    expected_profit: finiteNumber(raw.expected_profit ?? raw.estimated_profit_if_approved) ?? 0,
+    expected_loss: finiteNumber(raw.expected_loss ?? raw.estimated_loss_if_approved) ?? 0,
+  };
+}
+
+function normalizeDrift(value: unknown): DriftResponse {
+  const raw = asRecord(value);
+  const driftedFeatures = Array.isArray(raw.drifted_features)
+    ? raw.drifted_features.filter((feature): feature is string => typeof feature === "string")
+    : [];
+  return {
+    drift_detected: raw.drift_detected === true || raw.drift_alert === true,
+    // L’ancienne réponse /evaluate-drift ne fournit pas de PSI global.
+    psi_score: finiteNumber(raw.psi_score),
+    drifted_features: driftedFeatures,
+    total_features: finiteNumber(raw.total_features ?? raw.total_columns_analyzed) ?? 0,
+    generated_at: stringValue(raw.generated_at, new Date().toISOString()),
+  };
+}
 
 const MOCK_HEALTH: HealthResponse = {
   status: "healthy",
@@ -135,9 +195,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<{ data: T; 
 
 export async function fetchHealth(): Promise<{ data: HealthResponse; source: "live" | "mock" }> {
   try {
-    return await request<HealthResponse>("/health");
+    const response = await request<unknown>("/api/v1/health");
+    return { data: normalizeHealth(response.data), source: response.source };
   } catch {
-    return { data: MOCK_HEALTH, source: "mock" };
+    try {
+      const response = await request<unknown>("/health");
+      return { data: normalizeHealth(response.data), source: response.source };
+    } catch {
+      return { data: MOCK_HEALTH, source: "mock" };
+    }
   }
 }
 
@@ -188,11 +254,12 @@ export async function postPredict(
   payload: PredictPayload,
 ): Promise<{ data: PredictResponse; source: "live" | "mock" }> {
   try {
-    return await request<PredictResponse>("/api/v1/predict", {
+    const response = await request<unknown>("/api/v1/predict", {
       method: "POST",
       headers: { "Idempotency-Key": crypto.randomUUID() },
       body: JSON.stringify(toCreditRequest(payload)),
     });
+    return { data: normalizePredict(response.data), source: response.source };
   } catch {
     await new Promise((r) => setTimeout(r, 450));
     return { data: mockPredict(payload), source: "mock" };
@@ -203,10 +270,11 @@ export async function postEvaluateDrift(
   dataset: string,
 ): Promise<{ data: DriftResponse; source: "live" | "mock" }> {
   try {
-    return await request<DriftResponse>("/evaluate-drift", {
+    const response = await request<unknown>("/evaluate-drift", {
       method: "POST",
       body: JSON.stringify({ dataset }),
     });
+    return { data: normalizeDrift(response.data), source: response.source };
   } catch {
     await new Promise((r) => setTimeout(r, 700));
     const baseline = dataset.includes("train");
@@ -221,18 +289,18 @@ export async function postEvaluateDrift(
 
 export async function pingEndpoints(): Promise<EndpointStatus[]> {
   const defs = [
-    { path: "/health", method: "GET" },
-    { path: "/predict", method: "POST" },
-    { path: "/evaluate-drift", method: "POST" },
+    { path: "/api/v1/health", method: "GET" },
+    { path: "/api/v1/predictions/volume", method: "GET" },
+    { path: "/api/v1/datasets", method: "GET" },
   ];
   return Promise.all(
     defs.map(async (d) => {
       const start = performance.now();
       try {
-        const res = await fetch(`${getApiBaseUrl()}${d.path}`, { method: "GET" });
+        const res = await fetch(`${getApiBaseUrl()}${d.path}`, { method: d.method });
         return {
           ...d,
-          ok: res.status < 500,
+          ok: res.ok,
           latency: Math.round(performance.now() - start),
           source: "live" as const,
         };

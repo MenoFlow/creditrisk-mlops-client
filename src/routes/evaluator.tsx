@@ -129,7 +129,7 @@ function ResultPanel({ result }: { result: PredictResponse }) {
   const pct = (result.default_probability ?? 0) * 100;
   const approved = result.decision === "APPROVED";
   const riskLabel =
-    { LOW: "FAIBLE", MEDIUM: "MOYEN", HIGH: "ÉLEVÉ" }[result.risk_level] ?? "INCONNU";
+    { LOW: "FAIBLE", MEDIUM: "MOYEN", HIGH: "ÉLEVÉ", UNKNOWN: "INCONNU" }[result.risk_level] ?? "INCONNU";
   const color = pct < 20 ? "var(--color-chart-1)" : pct < 45 ? "var(--color-chart-3)" : "var(--color-chart-4)";
 
   const shap = Object.entries(result.shap_values ?? {})

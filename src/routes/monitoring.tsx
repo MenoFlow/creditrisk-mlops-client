@@ -90,7 +90,7 @@ function MonitoringPage() {
       setSource(source);
       toast[data.drift_detected ? "warning" : "success"](
         data.drift_detected ? "Dérive détectée" : "Aucune dérive significative",
-        { description: `PSI global : ${data.psi_score.toFixed(3)}` },
+        { description: `PSI global : ${data.psi_score?.toFixed(3) ?? "indisponible"}` },
       );
     },
   });
@@ -169,7 +169,12 @@ function MonitoringPage() {
             </Alert>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Metric label="PSI global" value={psi.toFixed(3)} hint={tone.label} color={tone.color} />
+              <Metric
+                label="PSI global"
+                value={result.psi_score?.toFixed(3) ?? "—"}
+                hint={result.psi_score === null ? "indisponible" : tone.label}
+                color={tone.color}
+              />
               <Metric
                 label="Variables dérivées"
                 value={`${result.drifted_features.length}/${result.total_features}`}
@@ -191,7 +196,7 @@ function MonitoringPage() {
             <div>
               <div className="mb-2 flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Seuil d'alerte PSI (0,2)</span>
-                <span className="font-mono">{psi.toFixed(3)}</span>
+                <span className="font-mono">{result.psi_score?.toFixed(3) ?? "—"}</span>
               </div>
               <Progress value={Math.min(100, (psi / 0.4) * 100)} />
             </div>
